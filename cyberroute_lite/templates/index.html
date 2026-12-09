@@ -3,190 +3,170 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CyberRoute Lite — SOC Intrusion Detection Dashboard</title>
+  <title>CyberRoute Lite — NIDS console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Header Bar -->
-    <header class="soc-header">
-      <div class="brand-block">
-        <div class="brand-mark" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="M9 12l2 2 4-4" />
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title-row">
-            <h1>CyberRoute Lite</h1>
-            <span class="live-badge" id="activeRunBadge">Run #—</span>
-          </div>
-          <p class="brand-subtitle">
-            ML-Based Network Intrusion Detection &amp; Security Monitoring System (VTU CNS Mini Project)
-          </p>
-        </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="M8.5 12l2.5 2.5 4.5-5" />
+        </svg>
+        <h1 class="brand-title">CyberRoute Lite</h1>
+        <span class="brand-sub">NIDS console</span>
+        <span class="run-badge" id="activeRunBadge">run #—</span>
       </div>
 
       <div class="header-actions">
         <button type="button" class="btn btn-primary" id="runSampleBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polygon points="5 3 19 12 5 21 5 3" />
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 19 12 6 20 6 4" />
           </svg>
-          Run Sample Traffic
+          Run sample traffic
         </button>
+
         <a href="/api/export-report" class="btn btn-secondary" id="exportReportBtn" download="cyberroute_security_report.csv">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
-          Export CSV Report
+          Export CSV
         </a>
-        <button type="button" class="btn btn-danger" id="resetHistoryBtn">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-            <path d="M10 11v6" />
-            <path d="M14 11v6" />
-          </svg>
-          Reset History
-        </button>
-      </div>
-    </header>
 
-    <!-- Status Banner / Toast -->
+        <div class="reset-wrap" id="resetWrap">
+          <button type="button" class="btn btn-quiet" id="resetHistoryBtn" title="Reset history" aria-haspopup="dialog" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+            Reset
+          </button>
+
+          <div class="confirm-popover hidden" id="resetConfirm" role="dialog" aria-labelledby="resetConfirmTitle">
+            <p id="resetConfirmTitle"><strong>Clear history?</strong>Deletes all runs, detections, and the CSV report.</p>
+            <div class="confirm-actions">
+              <button type="button" class="btn btn-ghost" id="resetCancelBtn">Cancel</button>
+              <button type="button" class="btn btn-danger" id="resetConfirmBtn">Clear</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
     <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">
       <span id="statusBannerIcon" class="status-dot" aria-hidden="true"></span>
-      <span id="statusBannerText">Ready</span>
+      <span id="statusBannerText"></span>
       <button type="button" class="status-close" id="statusCloseBtn" aria-label="Dismiss notification">&times;</button>
     </div>
 
-    <main class="dashboard-main">
-      <!-- Traffic Upload & Simulation Panel -->
-      <section class="panel upload-panel" aria-labelledby="uploadSectionTitle">
-        <div class="panel-header">
-          <div>
-            <h2 id="uploadSectionTitle">Traffic Capture &amp; ML Inference</h2>
-            <p class="panel-desc">Upload a CICIDS-style network flow CSV or run the built-in sample traffic capture.</p>
+    <main>
+      <section class="capture" id="dropzone" aria-label="Traffic capture input">
+        <div class="capture-main" id="dropzoneIdle">
+          <div class="capture-dataset">
+            <span class="eyebrow">dataset</span>
+            <code id="activeFilename">loading…</code>
+            <span class="dataset-meta" id="datasetRows">—</span>
+            <span class="dataset-meta" id="datasetRun">run #—</span>
           </div>
-          <div class="active-file-pill">
-            <span class="meta-label">Active Dataset:</span>
-            <code id="activeFilename">Loading...</code>
-          </div>
-        </div>
-
-        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload CSV network traffic file">
-          <input type="file" id="csvFileInput" accept=".csv,text/csv" class="visually-hidden" />
-          <div class="dropzone-content" id="dropzoneIdle">
-            <div class="dropzone-icon" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <div class="capture-actions">
+            <span class="drop-hint">drop a CICIDS csv anywhere here</span>
+            <button type="button" class="btn btn-ghost" id="browseFileBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
-            </div>
-            <div class="dropzone-text">
-              <strong>Drop network flow <code>.csv</code> file here</strong>
-              <span>or click to browse local capture files</span>
-            </div>
-            <button type="button" class="btn btn-outline" id="browseFileBtn">Select CSV File</button>
+              Upload CSV
+            </button>
           </div>
+        </div>
 
-          <div class="dropzone-loading hidden" id="loadingOverlay" aria-live="polite">
-            <div class="spinner" aria-hidden="true"></div>
-            <div>
-              <strong>Running Random Forest IDS Inference...</strong>
-              <p>Classifying packet flow features and updating threat telemetry.</p>
-            </div>
+        <div class="capture-loading hidden" id="loadingOverlay" aria-live="polite">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>running inference…</span>
+        </div>
+
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" class="visually-hidden" />
+      </section>
+
+      <section class="stats" aria-label="Summary metrics">
+        <div class="stat-hero">
+          <span class="stat-label">detected attacks</span>
+          <div class="stat-hero-row">
+            <span class="stat-value-hero" id="kpiAttackFlows">0</span>
+            <span class="stat-rate">
+              <span id="kpiThreatRate">0.0%</span>
+              <span class="stat-rate-label">threat rate</span>
+            </span>
+          </div>
+          <div class="stat-context" id="kpiFlowContext">of 0 flows</div>
+          <div class="class-meter" id="classMeter" aria-hidden="true"></div>
+        </div>
+
+        <div class="stat-secondary">
+          <div class="stat">
+            <span class="stat-label">total flows</span>
+            <span class="stat-value" id="kpiTotalFlows">0</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">benign</span>
+            <span class="stat-value benign" id="kpiNormalFlows">0</span>
           </div>
         </div>
       </section>
 
-      <!-- 4 KPI Summary Cards -->
-      <section class="kpi-grid" aria-label="Traffic Summary Metrics">
-        <article class="kpi-card kpi-cyan">
-          <div class="kpi-top">
-            <span class="kpi-label">Total Flows Analyzed</span>
-            <span class="kpi-tag">ALL FLOWS</span>
+      <div class="analytics-grid">
+        <section class="module" aria-labelledby="distTitle">
+          <div class="module-head">
+            <h2 id="distTitle">Traffic classes</h2>
+            <span class="module-note" id="distTotal">—</span>
           </div>
-          <div class="kpi-value" id="kpiTotalFlows">0</div>
-          <div class="kpi-foot">Network records inspected by ML</div>
-        </article>
+          <div class="dist-bar" id="distributionBar" role="img" aria-label="Traffic class distribution"></div>
+          <ul class="class-list" id="distributionLegend">
+            <li class="empty-note">Loading capture…</li>
+          </ul>
+        </section>
 
-        <article class="kpi-card kpi-emerald">
-          <div class="kpi-top">
-            <span class="kpi-label">Normal / Benign Traffic</span>
-            <span class="kpi-tag">BENIGN</span>
+        <section class="module" aria-labelledby="portsTitle">
+          <div class="module-head">
+            <h2 id="portsTitle">Target ports</h2>
+            <span class="module-note">top 5 · attacks only</span>
           </div>
-          <div class="kpi-value" id="kpiNormalFlows">0</div>
-          <div class="kpi-foot">Safe baseline flows verified</div>
-        </article>
-
-        <article class="kpi-card kpi-rose">
-          <div class="kpi-top">
-            <span class="kpi-label">Detected Attacks</span>
-            <span class="kpi-tag">INTRUSIONS</span>
+          <div class="port-list" id="portsList">
+            <p class="empty-note">Loading capture…</p>
           </div>
-          <div class="kpi-value" id="kpiAttackFlows">0</div>
-          <div class="kpi-foot">Malicious flows flagged</div>
-        </article>
-
-        <article class="kpi-card kpi-amber">
-          <div class="kpi-top">
-            <span class="kpi-label">Threat Rate %</span>
-            <span class="kpi-tag">RISK INDEX</span>
+          <div class="proto-line" aria-label="Protocol breakdown">
+            <span>tcp <b id="protoTcpCount">0</b></span>
+            <span>udp <b id="protoUdpCount">0</b></span>
+            <span>other <b id="protoOtherCount">0</b></span>
           </div>
-          <div class="kpi-value" id="kpiThreatRate">0.0%</div>
-          <div class="kpi-foot">Proportion of malicious traffic</div>
-        </article>
-      </section>
+        </section>
+      </div>
 
-      <!-- Visual Analytics Row -->
-      <section class="charts-grid" aria-label="Traffic and Attack Analytics">
-        <article class="panel chart-card">
-          <div class="panel-header">
-            <div>
-              <h2>Traffic &amp; Attack Distribution</h2>
-              <p class="panel-desc">Classification breakdown across BENIGN, DoS, PortScan, and BruteForce.</p>
+      <div class="lower-grid">
+        <section class="module detections" aria-labelledby="alertsTitle">
+          <div class="module-head">
+            <div class="module-title">
+              <h2 id="alertsTitle">Recent detections</h2>
+              <span class="module-note"><span id="alertsCountLabel">0</span> shown</span>
             </div>
-          </div>
-          <div class="chart-wrapper">
-            <canvas id="attackDistributionChart" aria-label="Traffic and Attack Distribution Doughnut Chart"></canvas>
-          </div>
-        </article>
-
-        <article class="panel chart-card">
-          <div class="panel-header chart-header-wrap">
-            <div>
-              <h2>Top Targeted Destination Ports</h2>
-              <p class="panel-desc">Most frequently targeted CNS service ports in detected attacks.</p>
-            </div>
-            <div class="protocol-pills" id="protocolBreakdownPills" aria-label="Protocol Breakdown">
-              <span class="proto-pill proto-tcp">TCP: <strong id="protoTcpCount">0</strong></span>
-              <span class="proto-pill proto-udp">UDP: <strong id="protoUdpCount">0</strong></span>
-              <span class="proto-pill proto-other">OTHER: <strong id="protoOtherCount">0</strong></span>
-            </div>
-          </div>
-          <div class="chart-wrapper">
-            <canvas id="topPortsChart" aria-label="Top Targeted Destination Ports Bar Chart"></canvas>
-          </div>
-        </article>
-      </section>
-
-      <!-- Security Alerts Table & Scan History -->
-      <section class="bottom-grid" aria-label="Security Alerts and Scan History">
-        <article class="panel alerts-panel">
-          <div class="panel-header alerts-header">
-            <div>
-              <h2>Security Alerts</h2>
-              <p class="panel-desc">Latest intrusion detections (<span id="alertsCountLabel">0</span> shown).</p>
-            </div>
-            <div class="filter-group">
-              <label for="attackFilterSelect" class="filter-label">Attack Type:</label>
-              <select id="attackFilterSelect" class="filter-select">
-                <option value="ALL">All Attacks</option>
+            <div class="table-tools">
+              <label for="attackFilterSelect" class="visually-hidden">Filter by class</label>
+              <select id="attackFilterSelect" class="select">
+                <option value="ALL">all classes</option>
                 <option value="DoS">DoS</option>
                 <option value="PortScan">PortScan</option>
                 <option value="BruteForce">BruteForce</option>
@@ -194,41 +174,81 @@
             </div>
           </div>
 
-          <div class="table-container">
+          <div class="table-scroll">
             <table class="alerts-table">
               <thead>
                 <tr>
-                  <th scope="col">Timestamp</th>
-                  <th scope="col">Source IP</th>
-                  <th scope="col">Destination IP</th>
-                  <th scope="col">Target Port</th>
-                  <th scope="col">Protocol</th>
-                  <th scope="col">Attack Category</th>
-                  <th scope="col">Severity</th>
-                  <th scope="col">ML Confidence</th>
+                  <th scope="col" data-sort="time" aria-sort="descending">
+                    <button type="button" class="sort-btn">time / flow <span class="sort-arrow" aria-hidden="true"></span></button>
+                  </th>
+                  <th scope="col">source → destination</th>
+                  <th scope="col" data-sort="port">
+                    <button type="button" class="sort-btn">port <span class="sort-arrow" aria-hidden="true"></span></button>
+                  </th>
+                  <th scope="col">proto</th>
+                  <th scope="col" data-sort="class">
+                    <button type="button" class="sort-btn">class <span class="sort-arrow" aria-hidden="true"></span></button>
+                  </th>
+                  <th scope="col" data-sort="confidence">
+                    <button type="button" class="sort-btn">conf. <span class="sort-arrow" aria-hidden="true"></span></button>
+                  </th>
+                  <th scope="col">severity</th>
                 </tr>
               </thead>
               <tbody id="alertsTableBody">
                 <tr>
-                  <td colspan="8" class="empty-cell">Loading security alerts...</td>
+                  <td colspan="7" class="empty-cell">Loading detections…</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </article>
+        </section>
 
-        <aside class="panel history-panel" aria-labelledby="historyTitle">
-          <div class="panel-header">
-            <div>
-              <h2 id="historyTitle">Recent Analysis Runs</h2>
-              <p class="panel-desc">SQLite scan audit log (latest 5 runs).</p>
-            </div>
+        <aside class="module run-panel" aria-labelledby="contextTitle">
+          <div class="module-head">
+            <h2 id="contextTitle">Run context</h2>
           </div>
-          <ul class="history-list" id="recentRunsList">
-            <li class="history-empty">Loading scan history...</li>
+          <dl class="context-list">
+            <div class="context-row">
+              <dt>model</dt>
+              <dd>rf_ids_model.joblib</dd>
+            </div>
+            <div class="context-row">
+              <dt>classifier</dt>
+              <dd>random forest · 100 trees</dd>
+            </div>
+            <div class="context-row">
+              <dt>run</dt>
+              <dd id="contextRun">—</dd>
+            </div>
+            <div class="context-row">
+              <dt>rows</dt>
+              <dd id="contextRows">—</dd>
+            </div>
+            <div class="context-row">
+              <dt>last run</dt>
+              <dd id="contextLastRun">—</dd>
+            </div>
+            <div class="context-row">
+              <dt>inference</dt>
+              <dd id="contextInference" title="Client-measured request time for the last analysis">—</dd>
+            </div>
+          </dl>
+
+          <div class="module-head runs-head">
+            <h2>Recent runs</h2>
+            <span class="module-note">last 5</span>
+          </div>
+          <ul class="run-list" id="recentRunsList">
+            <li class="empty-note">Loading runs…</li>
           </ul>
         </aside>
-      </section>
+      </div>
+
+      <footer class="page-foot">
+        <span>CyberRoute Lite</span>
+        <span>VTU CNS mini project · inference runs locally</span>
+      </footer>
     </main>
   </div>
 
