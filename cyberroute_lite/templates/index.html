@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberRoute Lite — SOC Intrusion Detection Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header Bar -->
+    <header class="soc-header">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>CyberRoute Lite</h1>
+            <span class="live-badge" id="activeRunBadge">Run #—</span>
+          </div>
+          <p class="brand-subtitle">
+            ML-Based Network Intrusion Detection &amp; Security Monitoring System (VTU CNS Mini Project)
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="runSampleBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          Run Sample Traffic
+        </button>
+        <a href="/api/export-report" class="btn btn-secondary" id="exportReportBtn" download="cyberroute_security_report.csv">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Export CSV Report
+        </a>
+        <button type="button" class="btn btn-danger" id="resetHistoryBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+          </svg>
+          Reset History
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner / Toast -->
+    <div id="statusBanner" class="status-banner hidden" role="status" aria-live="polite">
+      <span id="statusBannerIcon" class="status-dot" aria-hidden="true"></span>
+      <span id="statusBannerText">Ready</span>
+      <button type="button" class="status-close" id="statusCloseBtn" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <main class="dashboard-main">
+      <!-- Traffic Upload & Simulation Panel -->
+      <section class="panel upload-panel" aria-labelledby="uploadSectionTitle">
+        <div class="panel-header">
+          <div>
+            <h2 id="uploadSectionTitle">Traffic Capture &amp; ML Inference</h2>
+            <p class="panel-desc">Upload a CICIDS-style network flow CSV or run the built-in sample traffic capture.</p>
+          </div>
+          <div class="active-file-pill">
+            <span class="meta-label">Active Dataset:</span>
+            <code id="activeFilename">Loading...</code>
+          </div>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload CSV network traffic file">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" class="visually-hidden" />
+          <div class="dropzone-content" id="dropzoneIdle">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <strong>Drop network flow <code>.csv</code> file here</strong>
+              <span>or click to browse local capture files</span>
+            </div>
+            <button type="button" class="btn btn-outline" id="browseFileBtn">Select CSV File</button>
+          </div>
+
+          <div class="dropzone-loading hidden" id="loadingOverlay" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <div>
+              <strong>Running Random Forest IDS Inference...</strong>
+              <p>Classifying packet flow features and updating threat telemetry.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 KPI Summary Cards -->
+      <section class="kpi-grid" aria-label="Traffic Summary Metrics">
+        <article class="kpi-card kpi-cyan">
+          <div class="kpi-top">
+            <span class="kpi-label">Total Flows Analyzed</span>
+            <span class="kpi-tag">ALL FLOWS</span>
+          </div>
+          <div class="kpi-value" id="kpiTotalFlows">0</div>
+          <div class="kpi-foot">Network records inspected by ML</div>
+        </article>
+
+        <article class="kpi-card kpi-emerald">
+          <div class="kpi-top">
+            <span class="kpi-label">Normal / Benign Traffic</span>
+            <span class="kpi-tag">BENIGN</span>
+          </div>
+          <div class="kpi-value" id="kpiNormalFlows">0</div>
+          <div class="kpi-foot">Safe baseline flows verified</div>
+        </article>
+
+        <article class="kpi-card kpi-rose">
+          <div class="kpi-top">
+            <span class="kpi-label">Detected Attacks</span>
+            <span class="kpi-tag">INTRUSIONS</span>
+          </div>
+          <div class="kpi-value" id="kpiAttackFlows">0</div>
+          <div class="kpi-foot">Malicious flows flagged</div>
+        </article>
+
+        <article class="kpi-card kpi-amber">
+          <div class="kpi-top">
+            <span class="kpi-label">Threat Rate %</span>
+            <span class="kpi-tag">RISK INDEX</span>
+          </div>
+          <div class="kpi-value" id="kpiThreatRate">0.0%</div>
+          <div class="kpi-foot">Proportion of malicious traffic</div>
+        </article>
+      </section>
+
+      <!-- Visual Analytics Row -->
+      <section class="charts-grid" aria-label="Traffic and Attack Analytics">
+        <article class="panel chart-card">
+          <div class="panel-header">
+            <div>
+              <h2>Traffic &amp; Attack Distribution</h2>
+              <p class="panel-desc">Classification breakdown across BENIGN, DoS, PortScan, and BruteForce.</p>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="attackDistributionChart" aria-label="Traffic and Attack Distribution Doughnut Chart"></canvas>
+          </div>
+        </article>
+
+        <article class="panel chart-card">
+          <div class="panel-header chart-header-wrap">
+            <div>
+              <h2>Top Targeted Destination Ports</h2>
+              <p class="panel-desc">Most frequently targeted CNS service ports in detected attacks.</p>
+            </div>
+            <div class="protocol-pills" id="protocolBreakdownPills" aria-label="Protocol Breakdown">
+              <span class="proto-pill proto-tcp">TCP: <strong id="protoTcpCount">0</strong></span>
+              <span class="proto-pill proto-udp">UDP: <strong id="protoUdpCount">0</strong></span>
+              <span class="proto-pill proto-other">OTHER: <strong id="protoOtherCount">0</strong></span>
+            </div>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="topPortsChart" aria-label="Top Targeted Destination Ports Bar Chart"></canvas>
+          </div>
+        </article>
+      </section>
+
+      <!-- Security Alerts Table & Scan History -->
+      <section class="bottom-grid" aria-label="Security Alerts and Scan History">
+        <article class="panel alerts-panel">
+          <div class="panel-header alerts-header">
+            <div>
+              <h2>Security Alerts</h2>
+              <p class="panel-desc">Latest intrusion detections (<span id="alertsCountLabel">0</span> shown).</p>
+            </div>
+            <div class="filter-group">
+              <label for="attackFilterSelect" class="filter-label">Attack Type:</label>
+              <select id="attackFilterSelect" class="filter-select">
+                <option value="ALL">All Attacks</option>
+                <option value="DoS">DoS</option>
+                <option value="PortScan">PortScan</option>
+                <option value="BruteForce">BruteForce</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="alerts-table">
+              <thead>
+                <tr>
+                  <th scope="col">Timestamp</th>
+                  <th scope="col">Source IP</th>
+                  <th scope="col">Destination IP</th>
+                  <th scope="col">Target Port</th>
+                  <th scope="col">Protocol</th>
+                  <th scope="col">Attack Category</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">ML Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="alertsTableBody">
+                <tr>
+                  <td colspan="8" class="empty-cell">Loading security alerts...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <aside class="panel history-panel" aria-labelledby="historyTitle">
+          <div class="panel-header">
+            <div>
+              <h2 id="historyTitle">Recent Analysis Runs</h2>
+              <p class="panel-desc">SQLite scan audit log (latest 5 runs).</p>
+            </div>
+          </div>
+          <ul class="history-list" id="recentRunsList">
+            <li class="history-empty">Loading scan history...</li>
+          </ul>
+        </aside>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
