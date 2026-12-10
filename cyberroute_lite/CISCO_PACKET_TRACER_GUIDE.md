@@ -2,7 +2,7 @@
 
 This guide provides step-by-step instructions to build the **CyberRoute Lite** enterprise network topology in **Cisco Packet Tracer** in ~10 minutes, capture/simulate normal vs. malicious traffic, integrate with the CyberRoute Lite ML dashboard (`data/packet_tracer_capture.csv`), and apply Cisco IOS Layer-2/Layer-3 defenses for your VTU CNS demo.
 
-> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, and ACL 101. Scenario 0 contains four ICMP demo PDUs: Attacker-Laptop to Server0 (blocked), and User-PC1, User-PC2, and IDS-Monitor-PC to Server0 (successful). The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
+> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, ACL 101, and a DHCP pool used by User-PC2. Scenario 1 contains a successful User-PC1-to-Server0 ICMP PDU. The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
 
 ---
 
@@ -36,7 +36,7 @@ Use **Copper Straight-Through** cables for all connections below:
 | **Server0** | Server-PT | `FastEthernet0` | `Switch0 (Fa0/2)` | `192.168.10.10` | `255.255.255.0` | `192.168.10.1` |
 | **IDS-Monitor-PC** | PC-PT | `FastEthernet0` | `Switch0 (Fa0/3)` | `192.168.10.20` | `255.255.255.0` | `192.168.10.1` |
 | **User-PC1** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/1)` | `192.168.20.10` | `255.255.255.0` | `192.168.20.1` |
-| **User-PC2** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/2)` | `192.168.20.11` | `255.255.255.0` | `192.168.20.1` |
+| **User-PC2** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/2)` | `192.168.20.11` (DHCP) | `255.255.255.0` | `192.168.20.1` |
 | **Attacker-Laptop** | Laptop-PT | `FastEthernet0` | `Switch1 (Fa0/3)` | `192.168.20.99` | `255.255.255.0` | `192.168.20.1` |
 
 ### Server0 Services Setup
@@ -44,7 +44,7 @@ Use **Copper Straight-Through** cables for all connections below:
    - **HTTP**: Ensure **HTTP** and **HTTPS** are **ON**.
    - **DNS**: Turn **ON**, add an A-record: `cyberroute.local` -> `192.168.10.10`.
    - **FTP**: Turn **ON** (default user `cisco` / `cisco`; the default permission set displays `RWDNL`).
-2. Click **Desktop -> IP Configuration** on every PC, Laptop, and Server0 and enter the IP, Subnet Mask, and Default Gateway from the table above. Set DNS Server to `192.168.10.10` on User-PC1, User-PC2, and IDS-Monitor-PC. Verify that IDS-Monitor-PC's `FastEthernet0` interface is enabled; its static address is `192.168.10.20/24` with gateway `192.168.10.1`.
+2. Click **Desktop -> IP Configuration** on each PC, Laptop, and Server0. Configure the static addresses from the table, except for User-PC2: configure Router0's DHCP pool in Section 2D, then select **DHCP** on User-PC2. It receives `192.168.20.11`, gateway `192.168.20.1`, and DNS `192.168.10.10`. Verify that IDS-Monitor-PC's `FastEthernet0` interface is enabled; its static address is `192.168.10.20/24` with gateway `192.168.10.1`.
 
 ---
 
@@ -125,20 +125,37 @@ write memory
 
 Verify ACL hit counters later with `show access-lists`.
 
+### D. Router0 — DHCP for User-PC2 (Binding Verification)
+
+The current demo uses DHCP for User-PC2 only; the other endpoints retain the static addresses shown in the table. On **Router0 -> CLI**, configure the client-subnet pool:
+
+```ios
+enable
+configure terminal
+ip dhcp excluded-address 192.168.20.1 192.168.20.10
+ip dhcp excluded-address 192.168.20.99
+ip dhcp pool CYBERROUTE-CLIENTS
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.10.10
+exit
+end
+write memory
+```
+
+On `User-PC2`, select **Desktop -> IP Configuration -> DHCP**. Verify the lease on Router0 with `show ip dhcp binding`; the completed demo shows `192.168.20.11` as an automatic binding. The router interface screenshot can be reproduced with `show ip interface brief`; `GigabitEthernet0/0` and `GigabitEthernet0/1` should both be up/up.
+
 ---
 
 ## 3. Simulation Mode Walkthrough for VTU Demo
 
-The completed project opens with these four Simple PDU checks saved in **Scenario 0**:
+The completed project opens with a successful Simple PDU check saved in **Scenario 1**:
 
 | Source | Destination | Expected result |
 | :--- | :--- | :--- |
-| Attacker-Laptop (`192.168.20.99`) | Server0 (`192.168.10.10`) | Failed — blocked by ACL 101 |
 | User-PC1 (`192.168.20.10`) | Server0 (`192.168.10.10`) | Successful |
-| User-PC2 (`192.168.20.11`) | Server0 (`192.168.10.10`) | Successful |
-| IDS-Monitor-PC (`192.168.10.20`) | Server0 (`192.168.10.10`) | Successful |
 
-Select **Scenario 0** in the PDU list and use **Capture / Forward** to step through the packets. If Packet Tracer reports that IDS-Monitor-PC has no functional ports, confirm its `FastEthernet0` interface is enabled and its IPv4 address and subnet mask are set as shown above.
+Select **Scenario 1** in the PDU list and use **Capture / Forward** to step through the ICMP request and reply. The saved evidence screenshots are in `Downloads\cns\CyberRouteLite_PacketTracer_Screenshots`.
 
 Follow this 4-step live demo sequence during your VTU evaluation:
 
