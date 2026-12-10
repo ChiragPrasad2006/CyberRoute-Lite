@@ -2,6 +2,8 @@
 
 This guide provides step-by-step instructions to build the **CyberRoute Lite** enterprise network topology in **Cisco Packet Tracer** in ~10 minutes, capture/simulate normal vs. malicious traffic, integrate with the CyberRoute Lite ML dashboard (`data/packet_tracer_capture.csv`), and apply Cisco IOS Layer-2/Layer-3 defenses for your VTU CNS demo.
 
+> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, and ACL 101. The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
+
 ---
 
 ## 1. Network Topology & IP Addressing
@@ -28,20 +30,20 @@ Use **Copper Straight-Through** cables for all connections below:
 | Device | Model / Type | Interface | Connected To | IPv4 Address | Subnet Mask | Default Gateway |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Router0** | Cisco 2911 | `Gig0/0` | `Switch0 (Fa0/1)` | `192.168.10.1` | `255.255.255.0` | N/A |
-| **Router0** | Cisco 2911 | `Gig0/1` | `Switch1 (Fa0/1)` | `192.168.20.1` | `255.255.255.0` | N/A |
-| **Switch0** | Cisco 2960-24TT | `Fa0/1`–`Fa0/3` | Router0, Server0, IDS-Monitor-PC | — | — | — |
-| **Switch1** | Cisco 2960-24TT | `Fa0/1`–`Fa0/4` | Router0, User-PC1, User-PC2, Attacker-Laptop | — | — | — |
+| **Router0** | Cisco 2911 | `Gig0/1` | `Switch1 (Fa0/4)` | `192.168.20.1` | `255.255.255.0` | N/A |
+| **Switch0** | Cisco 2960-24TT | `Fa0/1`–`Fa0/3` | `Fa0/1`: Router0; `Fa0/2`: Server0; `Fa0/3`: IDS-Monitor-PC | — | — | — |
+| **Switch1** | Cisco 2960-24TT | `Fa0/1`–`Fa0/4` | `Fa0/1`: User-PC1; `Fa0/2`: User-PC2; `Fa0/3`: Attacker-Laptop; `Fa0/4`: Router0 | — | — | — |
 | **Server0** | Server-PT | `FastEthernet0` | `Switch0 (Fa0/2)` | `192.168.10.10` | `255.255.255.0` | `192.168.10.1` |
 | **IDS-Monitor-PC** | PC-PT | `FastEthernet0` | `Switch0 (Fa0/3)` | `192.168.10.20` | `255.255.255.0` | `192.168.10.1` |
-| **User-PC1** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/2)` | `192.168.20.10` | `255.255.255.0` | `192.168.20.1` |
-| **User-PC2** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/3)` | `192.168.20.11` | `255.255.255.0` | `192.168.20.1` |
-| **Attacker-Laptop** | Laptop-PT | `FastEthernet0` | `Switch1 (Fa0/4)` | `192.168.20.99` | `255.255.255.0` | `192.168.20.1` |
+| **User-PC1** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/1)` | `192.168.20.10` | `255.255.255.0` | `192.168.20.1` |
+| **User-PC2** | PC-PT | `FastEthernet0` | `Switch1 (Fa0/2)` | `192.168.20.11` | `255.255.255.0` | `192.168.20.1` |
+| **Attacker-Laptop** | Laptop-PT | `FastEthernet0` | `Switch1 (Fa0/3)` | `192.168.20.99` | `255.255.255.0` | `192.168.20.1` |
 
 ### Server0 Services Setup
 1. Click **Server0** -> **Services** tab:
    - **HTTP**: Ensure **HTTP** and **HTTPS** are **ON**.
    - **DNS**: Turn **ON**, add an A-record: `cyberroute.local` -> `192.168.10.10`.
-   - **FTP**: Turn **ON** (default user `cisco` / `cisco` with Read/Write/List permissions).
+   - **FTP**: Turn **ON** (default user `cisco` / `cisco`; the default permission set displays `RWDNL`).
 2. Click **Desktop -> IP Configuration** on every PC, Laptop, and Server0 and enter the IP, Subnet Mask, and Default Gateway from the table above (set DNS Server to `192.168.10.10` on User-PC1 and User-PC2).
 
 ---
@@ -78,14 +80,14 @@ ping 192.168.10.10
 ```
 
 ### B. Switch1 — Layer-2 Port Security (CNS Defense)
-Open **Switch1 -> CLI** and paste to lock down client access ports (`Fa0/2`–`Fa0/4`) so rogue MAC spoofing or unauthorized devices are restricted:
+Open **Switch1 -> CLI** and paste to lock down client access ports (`Fa0/1`–`Fa0/3`) so rogue MAC spoofing or unauthorized devices are restricted. In this topology, `Fa0/4` is the Router0 uplink and is intentionally excluded:
 
 ```ios
 enable
 configure terminal
 hostname Switch1
 
-interface range FastEthernet0/2 - 4
+interface range FastEthernet0/1 - 3
  switchport mode access
  switchport port-security
  switchport port-security maximum 1
@@ -98,6 +100,8 @@ write memory
 ```
 
 Verify with `show port-security` on `Switch1`.
+
+The saved project was tested with `User-PC1` pinging `192.168.10.10` successfully (3/3 replies) after ACL 101 was applied; `Attacker-Laptop` ping was blocked (0/2 replies). Before applying the ACL, the attacker ping succeeded (2/2 replies).
 
 ### C. Router0 — Extended ACL 101 (Block Attacker After ML Alert)
 > **Note:** Apply this **after** demonstrating the attack and seeing CyberRoute Lite flag `192.168.20.99` as a High-Severity threat.
