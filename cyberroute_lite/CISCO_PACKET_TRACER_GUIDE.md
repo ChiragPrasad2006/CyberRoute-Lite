@@ -2,7 +2,7 @@
 
 This guide provides step-by-step instructions to build the **CyberRoute Lite** enterprise network topology in **Cisco Packet Tracer** in ~10 minutes, capture/simulate normal vs. malicious traffic, integrate with the CyberRoute Lite ML dashboard (`data/packet_tracer_capture.csv`), and apply Cisco IOS Layer-2/Layer-3 defenses for your VTU CNS demo.
 
-> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, and ACL 101. The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
+> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, and ACL 101. Scenario 0 also contains both ICMP demo PDUs: Attacker-Laptop to Server0 (blocked) and User-PC1 to Server0 (successful). The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
 
 ---
 
