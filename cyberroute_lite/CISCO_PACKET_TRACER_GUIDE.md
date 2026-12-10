@@ -2,7 +2,7 @@
 
 This guide provides step-by-step instructions to build the **CyberRoute Lite** enterprise network topology in **Cisco Packet Tracer** in ~10 minutes, capture/simulate normal vs. malicious traffic, integrate with the CyberRoute Lite ML dashboard (`data/packet_tracer_capture.csv`), and apply Cisco IOS Layer-2/Layer-3 defenses for your VTU CNS demo.
 
-> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, and ACL 101. Scenario 0 also contains both ICMP demo PDUs: Attacker-Laptop to Server0 (blocked) and User-PC1 to Server0 (successful). The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
+> **Completed Packet Tracer project:** [CyberRouteLite_PacketTracer_Demo.pkt](./CyberRouteLite_PacketTracer_Demo.pkt). It includes the addressed topology, server services, router interfaces, Switch1 port security, and ACL 101. Scenario 0 contains four ICMP demo PDUs: Attacker-Laptop to Server0 (blocked), and User-PC1, User-PC2, and IDS-Monitor-PC to Server0 (successful). The saved project is in the mitigated state; to demonstrate the attack before mitigation, remove the ACL binding with `interface GigabitEthernet0/1` followed by `no ip access-group 101 in`, then reapply Section 2C after the alert.
 
 ---
 
@@ -44,7 +44,7 @@ Use **Copper Straight-Through** cables for all connections below:
    - **HTTP**: Ensure **HTTP** and **HTTPS** are **ON**.
    - **DNS**: Turn **ON**, add an A-record: `cyberroute.local` -> `192.168.10.10`.
    - **FTP**: Turn **ON** (default user `cisco` / `cisco`; the default permission set displays `RWDNL`).
-2. Click **Desktop -> IP Configuration** on every PC, Laptop, and Server0 and enter the IP, Subnet Mask, and Default Gateway from the table above (set DNS Server to `192.168.10.10` on User-PC1 and User-PC2).
+2. Click **Desktop -> IP Configuration** on every PC, Laptop, and Server0 and enter the IP, Subnet Mask, and Default Gateway from the table above. Set DNS Server to `192.168.10.10` on User-PC1, User-PC2, and IDS-Monitor-PC. Verify that IDS-Monitor-PC's `FastEthernet0` interface is enabled; its static address is `192.168.10.20/24` with gateway `192.168.10.1`.
 
 ---
 
@@ -128,6 +128,17 @@ Verify ACL hit counters later with `show access-lists`.
 ---
 
 ## 3. Simulation Mode Walkthrough for VTU Demo
+
+The completed project opens with these four Simple PDU checks saved in **Scenario 0**:
+
+| Source | Destination | Expected result |
+| :--- | :--- | :--- |
+| Attacker-Laptop (`192.168.20.99`) | Server0 (`192.168.10.10`) | Failed — blocked by ACL 101 |
+| User-PC1 (`192.168.20.10`) | Server0 (`192.168.10.10`) | Successful |
+| User-PC2 (`192.168.20.11`) | Server0 (`192.168.10.10`) | Successful |
+| IDS-Monitor-PC (`192.168.10.20`) | Server0 (`192.168.10.10`) | Successful |
+
+Select **Scenario 0** in the PDU list and use **Capture / Forward** to step through the packets. If Packet Tracer reports that IDS-Monitor-PC has no functional ports, confirm its `FastEthernet0` interface is enabled and its IPv4 address and subnet mask are set as shown above.
 
 Follow this 4-step live demo sequence during your VTU evaluation:
 
